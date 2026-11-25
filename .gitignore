@@ -1,0 +1,9 @@
+node_modules/
+uploads/
+.env
+.env.*
+!.env.example
+dist/
+config/*
+!config/config.service.ts
+.DS_Store
