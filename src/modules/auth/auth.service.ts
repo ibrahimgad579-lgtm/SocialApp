@@ -2,38 +2,81 @@ import express, { type NextFunction,type Request,type Response } from 'express'
 import userModel, { IUser } from '../../DB/models/user.model'
 import { AppError } from '../../common/utils/globalErrorHandling'
 import { DBRepository } from '../../DB/repositories/db.repository'
-import { UserReository } from '../../DB/repositories/user.repositories'
+import  UserReository  from '../../DB/repositories/user.repositories'
+import jwt from 'jsonwebtoken'
+import { Compare } from '../../common/middleware/security/hash'
+import { successResponse } from '../../common/utils/success.response'
+import { Encrypt } from '../../common/middleware/security/encrypt'
 
 
 class AuthService {
 
-    private readonly _userRepo = new UserReository()
+    private readonly _userRepo = UserReository
 
     constructor() {
         
      }
 
         
-  signUp = async (req:Request, res:Response, next :NextFunction)=>{
+  signUp = successResponse(
+    async (req:Request, res:Response, next :NextFunction)=>{
     
-    let {email,fName,lName,password,gender,phone}: IUser =req.body
+        let {email,fName,lName,password,gender,phone}: IUser =req.body
+        
+        
     
-    
+        const emailExist = await this._userRepo.findOne({ filter: {email}})
+        if (emailExist){
+            throw new AppError("email already exist ", 409)
+        }
+        const user = await this._userRepo.create({
+            email,
+            fName,
+            lName,
+            password,
+            gender,
+            phone:phone? Encrypt(phone): null,
+        }as Partial<IUser>)
 
-    const emailExist = await this._userRepo.findOne({ filter: {email}})
-    if (emailExist){
-        throw new AppError("email already exist ", 409)
-    }
-    const user = await this._userRepo.create({
-        email,
-        fName,
-        lName,
-        password,
-        gender,
-        phone
-    }as Partial<IUser>)
-    res.status(200).json({message:"done" , user})
+       return{
+        status:201,
+        data: user
+       }
+    
+        }
+  )
 
-    }
+    signIn = successResponse(
+        async (req:Request, res:Response, next :NextFunction)=>{
+    
+        const {email,password}:IUser= req.body
+        const user = await this._userRepo.findOne({ 
+            filter: {email}
+        })
+        if (!user){ throw new AppError("email already exist ", 400)}
+
+        if (!Compare(password, user.password)) {
+            throw new AppError("Invalid password", 401);
+        }
+ 
+         const access_token =jwt.sign({ id: user._id},"ahmed123",{
+             expiresIn:60*5,
+         });
+         const refresh_token=jwt.sign({ id: user._id},"ahmed123",{
+            expiresIn:60*5,
+         });
+            return {
+                data: {access_token,refresh_token}
+            }
+
+        })
+
+        porfile = async (req:Request, res:Response, next :NextFunction)=>{
+    
+           
+            res.status(200).json({message:"done" , user: req.user})
+        
+            }
+
 }
 export default new AuthService

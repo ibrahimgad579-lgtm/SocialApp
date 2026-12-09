@@ -1,16 +1,8 @@
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import {hashSync} from "bcrypt"
+import { GenderEnum, RoleEnum } from "../../common/enum/user.enum";
 
 
- export enum GenderEnum {
-    male = "male",
-    female = "female"
-}
-
-export enum RoleEnum {
-    user = "user",
-    admin = "admin"
-}
 
 
 
@@ -25,7 +17,7 @@ export interface IUser {
     isConfirmed?:boolean,
     phone?:string,
     profileImage?:string,
-
+    friends : Types.ObjectId[]
 }
 
 const userSchema = new mongoose.Schema<IUser>({
@@ -38,6 +30,7 @@ const userSchema = new mongoose.Schema<IUser>({
     phone:String,
     profileImage:String,
     isConfirmed:Boolean,
+    friends: [{type : Types.ObjectId,ref: "User"}]
     
 },{
     timestamps: true,

@@ -5,13 +5,12 @@ import { DBRepository } from "./db.repository";
 
 
 
-export class UserReository extends DBRepository<IUser> {
+ class UserReository extends DBRepository<IUser> {
 
     constructor(public readonly model:Model<IUser> = userModel) {
         super(model)
     }
 
-    createUser = async(data: Partial<IUser>) => {
-        return await this.model.create([data])
-    };
 }
+
+export default new UserReository()

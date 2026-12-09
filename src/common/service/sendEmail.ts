@@ -1,13 +1,14 @@
 import nodemailer from "nodemailer";
 import type { SendMailOptions } from "nodemailer";
 import{randomInt}from "node:crypto"
+import { EMAIL, PASSWORD } from "../../config/config.service";
 
  const sendEmail = async(options: SendMailOptions ) => {
   const transporter = nodemailer.createTransport({
     service: "gmail",
     auth: {
-      user: "ibrahimgad579@gmail.com",
-      pass: "tllmkmcxdmccguak",
+      user: EMAIL,
+      pass: PASSWORD
     },
   });
     

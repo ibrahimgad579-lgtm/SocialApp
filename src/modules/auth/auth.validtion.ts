@@ -1,5 +1,5 @@
 import * as z from "zod"; 
-import { GenderEnum } from "../../DB/models/user.model";
+import { GenderEnum } from "../../common/enum/user.enum";
 
 export const signUpSchema = {
     body: z.strictObject({

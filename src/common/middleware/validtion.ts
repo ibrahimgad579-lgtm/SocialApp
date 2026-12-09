@@ -7,7 +7,14 @@ export const Validation = (schema: SchemaType)=>{
      return async (req:Request, res:Response, next :NextFunction)=>{
         const ResultError: string[] = []
         for (const key of Object.keys(schema) as ReqType[]) {
-           if(!schema[key]) continue
+          if(req.file){
+            req.body.attachment = req.file
+          }
+          if(req.files){
+            req.body.attachment = req.files
+          } 
+           
+            if(!schema[key]) continue
             const result = schema[key]!.safeParse(req[key])
             if(!result.success){
                 ResultError.push(result.error.message)

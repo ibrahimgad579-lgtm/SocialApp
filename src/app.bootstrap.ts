@@ -6,7 +6,10 @@ import {rateLimit} from 'express-rate-limit'
 import { AppError, GlobalErrorHandling } from './common/utils/globalErrorHandling';
 import authRouter from './modules/auth/auth.controller';
 import ConnectionDB from './DB/connectionDB';
-import  ReisService  from './DB/redis.connection';
+import  RedisService  from './common/service/redis.service';
+import postRouter from './modules/post/post.controller';
+import CommentRouter from './modules/Commments/comment.controller';
+
 const app = express();
 const port = PORT 
 const limiter = rateLimit({
@@ -23,13 +26,15 @@ const bootstrap =async () => {
     app.use(express.json(),cors(),helmet(), limiter)
 
     await ConnectionDB();
-    await ReisService.connect()
+    await RedisService.connect();
     app.get('/', (req:Request, res:Response, next :NextFunction) =>{
         res.status(200).json({message:"hello on my app"})
     })
  
 
-    app.use("/auth",authRouter)
+    app.use("/auth",authRouter);
+    app.use("/post",postRouter);
+    app.use("/comment",CommentRouter);
 
 
     app.use("{/*demo}",(req:Request, res:Response, next :NextFunction)=>{
