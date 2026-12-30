@@ -2,9 +2,76 @@ import type { NextFunction, Request, Response } from 'express'
 import { AppError } from '../../common/utils/globalErrorHandling'
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import userRepo from '../../DB/repositories/user.repositories';
+import userRepositories from '../../DB/repositories/user.repositories';
+import { SECRET_KEY } from '../../config/config.service';
+
+export const decode_and_fetch_user = async ( authorization: string) => {
+    const [prefix, token] = authorization?.split(" ");
+
+    if (!token) {
+        throw new AppError("Token not exist");
+    }
+
+    switch (prefix) {
+        case "Basic": {
+            const data = Buffer.from(token, "base64").toString();
+            const [email, password] = data.split(":");
+            
+            const userExist = await userRepo.findOne({
+                filter: {
+                    email
+                } as any
+            });
+
+            if (!userExist) {
+                throw new AppError("User not found");
+            }
+          
+            return {data: userExist, decoded:undefined };
+            break;
+        }
+
+        case "Bearer": {
+            const decoded = jwt.verify(token, SECRET_KEY) as JwtPayload;
+
+            if (!decoded) {
+                throw new AppError("Invalid payload");
+            }
+
+            const user = await userRepo.findOne({
+                filter: {
+                    _id: decoded.id
+                }
+            });
+
+            if (!user) {
+                throw new AppError("User not found");
+            }
+
+            return {data: user, decoded };
+            break;
+            
+        }
+        default:
+            break;
+    }
+};
 
 
-export const authentication =   async(req:Request, res:Response, next :NextFunction) => {
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* export const authentication =   async(req:Request, res:Response, next :NextFunction) => {
 
     const { authorization } = req.headers
     if (!authorization) {
@@ -32,8 +99,8 @@ export const authentication =   async(req:Request, res:Response, next :NextFunct
     req.decoded= decoded
 
     next()
-}
-/* 
+} */
+ 
 export const authentication = async (
     req: Request,
     res: Response,
@@ -66,10 +133,10 @@ export const authentication = async (
         }
 
         case "Bearer": {
-            const decoded = jwt.verify(token, "ahmed@123") as JwtPayload;
+            const decoded = jwt.verify(token, SECRET_KEY) as JwtPayload;
 
             if (!decoded) {
-                throw new AppError("Invalid payload", 400);
+                throw new AppError("Invalid payload");
             }
 
             const user = await userRepo.findOne({
@@ -79,7 +146,7 @@ export const authentication = async (
             });
 
             if (!user) {
-                throw new AppError("User not found", 404);
+                throw new AppError("User not found");
             }
 
             req.user = user;
@@ -92,4 +159,65 @@ export const authentication = async (
             break;
     }
 };
- */
+
+
+
+export const authentication_gql = async (authorization: string) => {
+    if (!authorization) {
+        throw new AppError("authorization not exist");
+    }
+
+    const [prefix, token] = authorization.split(" ");
+
+    if (!token) {
+        throw new AppError("token not exist");
+    }
+
+    switch (prefix) {
+        case "Bearer": {
+            const decoded = jwt.verify(token, SECRET_KEY) as JwtPayload;
+
+            if (!decoded) {
+                throw new AppError("Invalid payload");
+            }
+
+            const user = await userRepo.findOne({
+                filter: {
+                    _id: decoded.id
+                }
+            });
+
+            if (!user) {
+                throw new AppError("User not found");
+            }
+
+            return { user, decoded };
+        }
+
+        case "Basic": {
+            const data = Buffer.from(token, "base64").toString();
+
+            const [email, password] = data.split(":");
+
+            const userExist = await userRepo.findOne({
+                filter: {
+                    email
+                } as any
+            });
+
+            if (!userExist) {
+                throw new AppError("User not found");
+            }
+
+            // req.user = userExist
+            // next()
+
+            break;
+        }
+
+        default: {
+            throw new AppError("Invalid authorization type");
+        }
+    }
+};
+

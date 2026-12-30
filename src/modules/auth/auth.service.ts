@@ -7,18 +7,19 @@ import jwt from 'jsonwebtoken'
 import { Compare } from '../../common/middleware/security/hash'
 import { successResponse } from '../../common/utils/success.response'
 import { Encrypt } from '../../common/middleware/security/encrypt'
+import chatRepositories from '../../DB/repositories/chat.repositories'
+import { tr } from 'zod/v4/locales'
 
 
-class AuthService {
+class AuthService { 
 
     private readonly _userRepo = UserReository
+    private readonly _chatRepo = chatRepositories;
+    constructor() {}
 
-    constructor() {
+     //================================ rest api=============
         
-     }
-
-        
-  signUp = successResponse(
+signUp = successResponse(
     async (req:Request, res:Response, next :NextFunction)=>{
     
         let {email,fName,lName,password,gender,phone}: IUser =req.body
@@ -46,7 +47,7 @@ class AuthService {
         }
   )
 
-    signIn = successResponse(
+signIn = successResponse(
         async (req:Request, res:Response, next :NextFunction)=>{
     
         const {email,password}:IUser= req.body
@@ -66,17 +67,44 @@ class AuthService {
             expiresIn:60*5,
          });
             return {
+                message: "Done",
                 data: {access_token,refresh_token}
             }
 
         })
 
-        porfile = async (req:Request, res:Response, next :NextFunction)=>{
+porfile =successResponse( async (req:Request, res:Response, next :NextFunction)=>{
     
-           
-            res.status(200).json({message:"done" , user: req.user})
-        
+           const user= await this._userRepo.findOne({
+            filter:{_id: req.user._id},
+            options:{
+                populate:[
+                    {
+                        path: "friends"
+                    }
+                ]
             }
+           })
+           const groups = await this._chatRepo.find({
+            filter:{
+                participants:{$in:[req.user._id]},
+                group:{$exists:true}
+            }
+           })
+           return { data : { user,groups }}
+            })
+
+            //=================== graphql=============
+
+      createUser = (args:any,users:any)=>{
+        const { id, name, age, gender } = args
+        const userExist = users.find((user:any) => user.id == id)
+        if (userExist) throw new AppError("id already exist")
+        users.push({id,name,age,gender})
+        return {id,name,age,gender}
+      }      
+
+
 
 }
 export default new AuthService

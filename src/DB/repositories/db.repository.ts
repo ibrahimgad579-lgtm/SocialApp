@@ -1,4 +1,4 @@
-import { Model, PopulateOptions, ProjectionType, QueryFilter, QueryOptions } from "mongoose";
+import { Model, PopulateOptions, ProjectionType, QueryFilter, QueryOptions, UpdateQuery } from "mongoose";
 
 
 
@@ -35,7 +35,7 @@ findOne = async ({
 };
  findById = async({id,options={}}:{
     id: any,
-    options:QueryOptions<T>,
+    options?:QueryOptions<T>,
  })=>{
     return await this.model.findById(id,options)
 };
@@ -46,12 +46,20 @@ findOne = async ({
  })=>{
     return await this.model.findByIdAndUpdate(id,update,{new:true,runValidators:true,...options})
 };
- findOneAndUpdate = async({filter,update,options={}}:{
-    filter: QueryFilter<T>,
-    options?:QueryOptions<T>,
-    update:Partial<T>
- })=>{
-    return await this.model.findOneAndUpdate(filter,update,{new: true ,runValidators:true,...options})
+findOneAndUpdate = async ({
+   filter,
+   update,
+   options = {}
+}: {
+   filter: QueryFilter<T>,
+   options?: QueryOptions<T>,
+   update: UpdateQuery<T>
+}) => {
+   return await this.model.findOneAndUpdate(
+       filter,
+       update,
+       { new: true, runValidators: true, ...options }
+   );
 };
  deleteMany = async ({filter}:{
     filter: QueryFilter<T>,

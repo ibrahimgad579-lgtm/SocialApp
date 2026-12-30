@@ -9,6 +9,13 @@ import ConnectionDB from './DB/connectionDB';
 import  RedisService  from './common/service/redis.service';
 import postRouter from './modules/post/post.controller';
 import CommentRouter from './modules/Commments/comment.controller';
+import { createHandler } from 'graphql-http/lib/use/http';
+import { graphql_schema } from './modules/graphql/graphql.fields';
+import{Server} from 'socket.io'
+import { decode_and_fetch_user } from './common/middleware/authentication';
+import socketGateway from './modules/gateway/socket.gateway';
+import chatRouter from './modules/chat/chat.controller';
+
 
 const app = express();
 const port = PORT 
@@ -22,7 +29,7 @@ const limiter = rateLimit({
 })
 
 const bootstrap =async () => {
-    
+    app.use("/graphql",createHandler({schema:graphql_schema}))
     app.use(express.json(),cors(),helmet(), limiter)
 
     await ConnectionDB();
@@ -35,7 +42,7 @@ const bootstrap =async () => {
     app.use("/auth",authRouter);
     app.use("/post",postRouter);
     app.use("/comment",CommentRouter);
-
+    app.use("/chat",chatRouter);
 
     app.use("{/*demo}",(req:Request, res:Response, next :NextFunction)=>{
        throw new AppError(`Url: ${req.originalUrl} with method:${req.method} not found`, 404)
@@ -44,6 +51,9 @@ const bootstrap =async () => {
 
     app.use(GlobalErrorHandling)
 
-    app.listen(port,()=> console.log(`app listening on port ${port}!  `))
+   const httpServer = app.listen(port,()=> console.log(`app listening on port ${port}!  `))
+   await socketGateway.initIo(httpServer)
+
+
 }
 export default bootstrap;
